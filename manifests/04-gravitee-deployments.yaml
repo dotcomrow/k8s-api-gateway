@@ -217,6 +217,7 @@ data:
             gravitee.io/auth-required: ""
             gravitee.io/approval-required: ""
             gravitee.io/token-exchange-target: ""
+            gravitee.io/default-jwt-enabled: ""
             gravitee.io/description: ""
             gravitee.io/version: ""
             gravitee.io/tags: ""

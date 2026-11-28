@@ -1083,8 +1083,8 @@ data:
                     update_jwt_step(step, jwks_url)
         return flows
 
-    def apply_default_jwt_flows(flows, svc_key, token_exchange_target=None):
-        if not DEFAULT_JWT_ENABLED:
+    def apply_default_jwt_flows(flows, svc_key, token_exchange_target=None, service_default_jwt_enabled=True):
+        if not DEFAULT_JWT_ENABLED or not service_default_jwt_enabled:
             return flows
         token_exchange_target = str(token_exchange_target or "").strip()
         flows_list = flows if isinstance(flows, list) else []
@@ -1626,7 +1626,15 @@ data:
         plans_json = normalize_plans(parse_json(annotations.get("gravitee.io/definition-plans"), "definition-plans", svc_key), svc_key)
         flows_json = normalize_list(parse_json(annotations.get("gravitee.io/definition-flows"), "definition-flows", svc_key))
         token_exchange_target = (annotations.get("gravitee.io/token-exchange-target") or "").strip()
-        flows_json = apply_default_jwt_flows(flows_json, svc_key, token_exchange_target)
+        service_default_jwt_enabled = str(
+            annotations.get("gravitee.io/default-jwt-enabled", "true")
+        ).strip().lower() not in ("0", "false", "no")
+        flows_json = apply_default_jwt_flows(
+            flows_json,
+            svc_key,
+            token_exchange_target,
+            service_default_jwt_enabled,
+        )
         flows_json = apply_token_exchange_flows(flows_json, token_exchange_target, svc_key)
         flows_json = apply_trace_header_flows(flows_json, svc_key)
         flows_json = apply_trace_context_policy_flows(flows_json, svc_key)

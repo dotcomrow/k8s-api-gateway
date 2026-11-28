@@ -111,6 +111,7 @@ services:
         gravitee.io/context-path: ""
         gravitee.io/auth-required: ""
         gravitee.io/approval-required: ""
+        gravitee.io/default-jwt-enabled: ""
         gravitee.io/description: ""
         gravitee.io/version: ""
         gravitee.io/tags: ""
