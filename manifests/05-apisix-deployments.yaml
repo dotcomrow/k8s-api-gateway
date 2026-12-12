@@ -374,7 +374,8 @@ spec:
           echo "etcd is ready"
       containers:
         - name: apisix
-          image: ghcr.io/dotcomrow/gravitee-apisix:ts-20260920-213027
+          image: ghcr.io/dotcomrow/gravitee-apisix:latest
+          imagePullPolicy: Always
           command: ["/bin/sh", "-c"]
           args:
             - |
