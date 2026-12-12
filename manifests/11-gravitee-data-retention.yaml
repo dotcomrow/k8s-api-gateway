@@ -200,8 +200,8 @@ spec:
           restartPolicy: OnFailure
           containers:
           - name: cleanup
-            image: ghcr.io/dotcomrow/gravitee-management-api:ts-20260920-213020
-            imagePullPolicy: IfNotPresent
+            image: ghcr.io/dotcomrow/gravitee-management-api:latest
+            imagePullPolicy: Always
             command: ["/bin/sh", "/scripts/cleanup.sh"]
             env:
             - name: YUGABYTE_HOST
@@ -260,8 +260,8 @@ spec:
       restartPolicy: OnFailure
       containers:
       - name: cleanup
-        image: ghcr.io/dotcomrow/gravitee-management-api:ts-20260920-213020
-        imagePullPolicy: IfNotPresent
+        image: ghcr.io/dotcomrow/gravitee-management-api:latest
+        imagePullPolicy: Always
         command: ["/bin/sh", "/scripts/cleanup.sh"]
         env:
         - name: YUGABYTE_HOST

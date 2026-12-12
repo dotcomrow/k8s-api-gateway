@@ -88,10 +88,7 @@ jobs:
         echo "- **Latest Tag**: \`${{ steps.set-tag.outputs.latest_tag }}\`" >> $GITHUB_STEP_SUMMARY
         echo "- **Platforms**: linux/amd64, linux/arm64" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
-        echo "**To deploy this version, update the manifest:**" >> $GITHUB_STEP_SUMMARY
-        echo "\`\`\`yaml" >> $GITHUB_STEP_SUMMARY
-        echo "image: ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/gravitee-${{ matrix.service }}:${{ steps.set-tag.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
-        echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+        echo "**Deployment:** The workload pulls the latest tag when its container starts. Use the timestamp tag above to identify this build." >> $GITHUB_STEP_SUMMARY
 
   security-scan:
     needs: build
