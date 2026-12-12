@@ -218,6 +218,36 @@ spec:
           path "secret/data/directus-backup-gcs" {
             capabilities = ["read"]
           }
+
+          # Exact preview billing keys used by the runtime and image-pull ExternalSecrets.
+          path "secret/data/keycloak-client-secret-platform-billing-preview" {
+            capabilities = ["read"]
+          }
+
+          path "secret/data/platform-billing-preview-directus-token" {
+            capabilities = ["read"]
+          }
+
+          path "secret/data/platform-billing-preview-ghcr-token" {
+            capabilities = ["read"]
+          }
+
+          path "secret/data/platform-billing-preview-ghcr-username" {
+            capabilities = ["read"]
+          }
+
+          path "secret/data/platform-billing-preview-stripe-secret-key" {
+            capabilities = ["read"]
+          }
+
+          path "secret/data/platform-billing-preview-stripe-webhook-secret" {
+            capabilities = ["read"]
+          }
+
+          path "secret/data/platform-billing-preview-test-emails" {
+            capabilities = ["read"]
+          }
+
           EOF
           
           # Configure Kubernetes authentication roles
