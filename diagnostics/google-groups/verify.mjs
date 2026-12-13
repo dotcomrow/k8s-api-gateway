@@ -28,15 +28,15 @@ async function request(url, { action, method = "GET", headers, json, form } = {}
       redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
-    return { ok: response.ok, status: response.status, data: await response.json().catch(() => ({})) };
+    return { ok: response.ok, status: response.status, data: await response.json().catch(() => null) };
   } catch {
     fail(action + " could not reach the API.");
   }
 }
 
 function requireSuccess(result, action) {
-  if (result.ok && !result.data.error) return result.data;
-  const error = result.data.error;
+  if (result.ok && result.data && typeof result.data === "object" && !result.data.error) return result.data;
+  const error = result.data?.error;
   const reason = error?.details?.find(detail => statusName.test(detail.reason))?.reason ?? error?.status;
   const code = Number.isInteger(error?.code) ? error.code : result.status;
   fail(action + " failed (" + code + (statusName.test(reason ?? "") ? " " + reason : "") + ").");
@@ -94,6 +94,26 @@ async function poll(action, probe, attempts = 16) {
   fail(action + " was not confirmed.");
 }
 
+async function findListed(google, path, parameters, field, action, predicate) {
+  const pages = new Set();
+  let pageToken;
+  do {
+    const query = new URLSearchParams({ ...parameters, ...(pageToken && { pageToken }) });
+    const response = requireSuccess(await google(path + "?" + query, { action }), action);
+    const entries = response[field] ?? [];
+    if (!Array.isArray(entries)) fail(action + " returned an invalid collection.");
+    const match = entries.find(predicate);
+    if (match) return match;
+    pageToken = response.nextPageToken;
+    if (pageToken) {
+      if (typeof pageToken !== "string" || pages.has(pageToken) || pages.size >= 64) {
+        fail(action + " did not finish pagination.");
+      }
+      pages.add(pageToken);
+    }
+  } while (pageToken);
+}
+
 async function verifyGroups(accessToken) {
   const google = (path, options) => request(identityOrigin + "/v1/" + path, {
     ...options, headers: { Authorization: "Bearer " + accessToken },
@@ -107,16 +127,19 @@ async function verifyGroups(accessToken) {
   };
   const preview = requireSuccess(await groupLookup("suncoast-research-preview-testers@" + domain), "Read the existing preview group");
   const { parent } = await groupDetails(preview.name);
-  if (!/^customers\/[a-zA-Z0-9_-]+$/.test(parent)) fail("Google returned an invalid Workspace customer.");
-  if ((await groupLookup(fixtureEmail)).status !== 404) fail("Could not prove that the disposable group address was unused.");
+  if (!/^customers\/C[a-zA-Z0-9_-]+$/.test(parent)) fail("Google returned an invalid Workspace customer.");
+  const listedFixture = () => findListed(google, "groups", { parent, view: "BASIC", pageSize: "1000" },
+    "groups", "List Workspace groups", group => group.groupKey?.id === fixtureEmail ||
+      group.additionalGroupKeys?.some(key => key.id === fixtureEmail));
+  if (await listedFixture()) fail("The disposable group address is already in use.");
 
   console.log("Disposable group:", fixtureEmail);
   let creationAttempted = false;
   let fixture;
   const findFixture = async () => {
-    const found = await groupLookup(fixtureEmail);
-    if (found.status === 404) return undefined;
-    const { name } = requireSuccess(found, "Look up disposable group");
+    const found = await listedFixture();
+    if (!found) return undefined;
+    const { name } = found;
     const live = await groupDetails(name);
     if (live.groupKey?.id !== fixtureEmail || live.description !== fixtureDescription || live.parent !== parent) {
       fail("The group does not match this run's disposable marker.");
@@ -142,10 +165,10 @@ async function verifyGroups(accessToken) {
     fixture = await poll("Disposable group creation", findFixture);
     console.log("Created and verified the ownerless disposable group.");
 
-    const memberLookup = () => google(fixture + "/memberships:lookup?" + new URLSearchParams({
-      "memberKey.id": account,
-    }), { action: "Look up disposable group member" });
-    if ((await memberLookup()).status !== 404) fail("Could not confirm the disposable group started without the test member.");
+    const findMember = knownName => findListed(google, fixture + "/memberships", { view: "FULL", pageSize: "500" },
+      "memberships", "List disposable group members", entry => entry.preferredMemberKey?.id === account ||
+        (knownName !== undefined && entry.name === knownName));
+    if (await findMember()) fail("The disposable group already contains the test member.");
 
     requireSuccess(await google(fixture + "/memberships", {
       action: "Add disposable group member",
@@ -153,35 +176,26 @@ async function verifyGroups(accessToken) {
       json: { preferredMemberKey: { id: account }, roles: [{ name: "MEMBER" }] },
     }), "Add disposable group member");
     const member = await poll("Member addition", async () => {
-      const result = await memberLookup();
-      if (result.status === 404) return undefined;
-      const { name } = requireSuccess(result, "Look up added member");
+      const detail = await findMember();
+      if (!detail) return undefined;
+      const { name } = detail;
       if (typeof name !== "string" || !name.startsWith(fixture + "/memberships/") ||
           !/^[a-zA-Z0-9_-]+$/.test(name.slice((fixture + "/memberships/").length))) {
         fail("Google returned a membership outside the disposable group.");
       }
-      const detail = requireSuccess(await google(name, { action: "Read added membership" }), "Read added membership");
       return detail.roles?.some(role => role.name === "MEMBER") ? name : undefined;
     });
     console.log("Added the test service account and verified its MEMBER role.");
 
     requireSuccess(await google(member, { action: "Remove disposable group member", method: "DELETE" }), "Remove disposable group member");
-    await poll("Member removal", async () => {
-      const result = await memberLookup();
-      if (result.status === 404) return true;
-      requireSuccess(result, "Check membership removal");
-    });
+    await poll("Member removal", async () => (await findMember(member)) ? undefined : true);
     console.log("Removed the test member and confirmed it was absent.");
   } finally {
     if (creationAttempted) {
       const ready = fixture ?? await poll("Disposable group recovery before cleanup", findFixture);
       if (await findFixture() !== ready) fail("Could not reverify the disposable group before cleanup.");
       requireSuccess(await google(ready, { action: "Delete disposable group", method: "DELETE" }), "Delete disposable group");
-      await poll("Disposable group cleanup", async () => {
-        const result = await groupLookup(fixtureEmail);
-        if (result.status === 404) return true;
-        requireSuccess(result, "Check disposable group cleanup");
-      });
+      await poll("Disposable group cleanup", async () => (await listedFixture()) ? undefined : true);
       console.log("Deleted the disposable group and confirmed its address was absent.");
     }
   }
