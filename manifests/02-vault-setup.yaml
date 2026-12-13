@@ -274,6 +274,21 @@ spec:
             policies="external-secrets" \
             ttl="24h"
           
+          # The manually run Google Groups diagnostic has its own Vault identity.
+          vault policy write platform-google-groups-verification - <<'EOF'
+          path "secret/data/platform-google-groups-service-account" {
+            capabilities = ["read"]
+          }
+          EOF
+
+          vault write auth/kubernetes/role/platform-google-groups-verification \
+            bound_service_account_names="platform-google-groups-verification" \
+            bound_service_account_namespaces="k8s-api-gateway" \
+            token_policies="platform-google-groups-verification" \
+            token_no_default_policy=true \
+            token_ttl="5m" \
+            token_explicit_max_ttl="5m"
+
           echo "✅ Vault policies and authentication configured"
           echo "✅ APISIX secrets setup complete"
         volumeMounts:
