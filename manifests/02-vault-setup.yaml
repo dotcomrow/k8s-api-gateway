@@ -228,6 +228,10 @@ spec:
             capabilities = ["read"]
           }
 
+          path "secret/data/platform-billing-preview-google-group-service-account" {
+            capabilities = ["read"]
+          }
+
           path "secret/data/platform-billing-preview-ghcr-token" {
             capabilities = ["read"]
           }
