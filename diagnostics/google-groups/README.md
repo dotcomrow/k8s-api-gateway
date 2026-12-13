@@ -22,8 +22,9 @@ The job finds the Workspace customer through a read of the existing preview
 group. It then creates a uniquely named empty Google Group, adds the platform
 service account as a regular member, verifies the membership, removes it, and
 checks that the membership is absent. Cleanup deletes the group only after
-verifying this run's marker. Success requires the group lookup to confirm its
-absence. No existing group's membership is edited.
+verifying this run's marker. The job checks for presence or absence by reading
+all pages of the corresponding group or membership list. No existing group's
+membership is edited.
 
 A failed job must be inspected before retrying, especially if the disposable
 group cleanup was unconfirmed. The job prints the fixture address for recovery.
