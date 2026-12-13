@@ -228,10 +228,6 @@ spec:
             capabilities = ["read"]
           }
 
-          path "secret/data/platform-billing-preview-google-group-service-account" {
-            capabilities = ["read"]
-          }
-
           path "secret/data/platform-billing-preview-ghcr-token" {
             capabilities = ["read"]
           }
@@ -288,6 +284,24 @@ spec:
             token_no_default_policy=true \
             token_ttl="5m" \
             token_explicit_max_ttl="5m"
+
+          # Only the shared Google Groups workload receives the directory key.
+          vault policy write platform-google-groups - <<'EOF'
+          path "secret/data/platform-google-groups-service-account" {
+            capabilities = ["read"]
+          }
+          path "secret/data/platform-billing-preview-test-emails" {
+            capabilities = ["read"]
+          }
+          EOF
+
+          vault write auth/kubernetes/role/platform-google-groups \
+            bound_service_account_names="platform-google-groups" \
+            bound_service_account_namespaces="platform-google-groups" \
+            audience="vault" \
+            token_policies="platform-google-groups" \
+            token_ttl="15m" \
+            token_explicit_max_ttl="1h"
 
           echo "✅ Vault policies and authentication configured"
           echo "✅ APISIX secrets setup complete"
