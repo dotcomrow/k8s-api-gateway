@@ -208,3 +208,9 @@ kubectl scale -n k8s-api-gateway deployment/apisix --replicas=3
 **Successfully migrated from Backstage to Gravitee.io** while preserving all infrastructure investments and enhancing API management capabilities. The platform is ready for production deployment with comprehensive documentation and automation.
 
 > **Ready to deploy?** See [GRAVITEE_DEPLOYMENT_GUIDE.md](./GRAVITEE_DEPLOYMENT_GUIDE.md) for step-by-step instructions.
+
+## License
+
+Original work in this repository is licensed under the
+[GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+Third-party materials and files with separate license notices retain their own terms.
